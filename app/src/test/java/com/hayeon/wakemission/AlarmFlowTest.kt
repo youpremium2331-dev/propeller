@@ -12,6 +12,7 @@ import com.hayeon.wakemission.data.Store
 import com.hayeon.wakemission.model.Alarm
 import com.hayeon.wakemission.model.Difficulty
 import com.hayeon.wakemission.model.MissionType
+import com.hayeon.wakemission.model.QuizMode
 import com.hayeon.wakemission.model.Schedule
 import com.hayeon.wakemission.model.Session
 import com.hayeon.wakemission.ui.RingingActivity
@@ -72,6 +73,8 @@ class AlarmFlowTest {
         assertTrue("1단 국기 문제가 배정된다", session.flag1.isNotBlank())
         assertTrue("최종 국기 문제가 배정된다", session.flag2.isNotBlank())
         assertTrue("1단과 최종은 서로 다른 나라", session.flag1 != session.flag2)
+        assertTrue("1단 출제 모드가 저장된다", session.quizMode1 in QuizMode.entries)
+        assertTrue("최종 출제 모드가 저장된다", session.quizMode2 in QuizMode.entries)
 
         val shadowAm = Shadows.shadowOf(context.getSystemService(AlarmManager::class.java))
         assertTrue("반복 알람이 예약돼야 한다", shadowAm.scheduledAlarms.isNotEmpty())

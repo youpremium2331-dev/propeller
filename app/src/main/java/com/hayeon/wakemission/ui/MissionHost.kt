@@ -8,6 +8,7 @@ import com.hayeon.wakemission.mission.FlagCapitalMissionView
 import com.hayeon.wakemission.mission.FlagChoiceMissionView
 import com.hayeon.wakemission.model.Difficulty
 import com.hayeon.wakemission.model.MissionType
+import com.hayeon.wakemission.model.QuizMode
 import com.hayeon.wakemission.speech.VoiceSupport
 
 /**
@@ -21,6 +22,7 @@ class MissionHost(
     private val container: FrameLayout,
     private val difficulty: Difficulty,
     private val flagCode: String,
+    private val quizMode: QuizMode = QuizMode.FLAG,
     private val onPassed: (Double) -> Unit
 ) {
 
@@ -75,6 +77,7 @@ class MissionHost(
             activity,
             difficulty,
             flagCode = flagCode,
+            quizMode = quizMode,
             reason = reason,
             onPassed = onPassed
         )
@@ -103,6 +106,7 @@ class MissionHost(
             else -> FlagCapitalMissionView(
                 activity, difficulty, reason,
                 flagCode = flagCode,
+                quizMode = quizMode,
                 onPassed = onPassed,
                 onFallback = { why -> showFlagChoice(why) }
             )

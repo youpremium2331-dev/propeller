@@ -13,6 +13,7 @@ import com.hayeon.wakemission.mission.FlagChoiceMissionView
 import com.hayeon.wakemission.model.Alarm
 import com.hayeon.wakemission.model.Difficulty
 import com.hayeon.wakemission.model.MissionType
+import com.hayeon.wakemission.model.QuizMode
 import com.hayeon.wakemission.ui.MainActivity
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -146,6 +147,25 @@ class ScreenshotTest {
         )
         capture(finalBox, "3-flag-quiz-jp.png")
         finalActivity.finish()
+
+        // v0.4.0 신규: 나라 이름 듣고 수도 맞히기 화면 — 국기 없이 음성 문제 카드와 질문을 보여 준다.
+        val spokenActivity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val spokenBox = box(spokenActivity)
+        spokenBox.addView(
+            FlagCapitalMissionView(
+                spokenActivity,
+                Difficulty.NORMAL,
+                null,
+                flagCode = "fr",
+                quizMode = QuizMode.SPOKEN_COUNTRY,
+                onPassed = {},
+                onFallback = {},
+                autoStart = false,
+                voiceAvailableOverride = true
+            )
+        )
+        capture(spokenBox, "8-spoken-country.png")
+        spokenActivity.finish()
 
         // 4지선다 안전장치 화면
         val choiceActivity = Robolectric.buildActivity(MainActivity::class.java).setup().get()

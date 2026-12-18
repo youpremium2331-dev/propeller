@@ -11,12 +11,14 @@ import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import com.hayeon.wakemission.data.Store
 import com.hayeon.wakemission.model.MissionType
+import com.hayeon.wakemission.model.QuizMode
 import com.hayeon.wakemission.model.Session
 import com.hayeon.wakemission.ui.MainActivity
 import com.hayeon.wakemission.ui.MissionHost
 import com.hayeon.wakemission.ui.RingingActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -109,6 +111,71 @@ class MissionFlowTest {
             store.session()?.stage
         )
         assertTrue("앱 열기 안내가 나온다", hasText(activity.window.decorView, "앱 열기"))
+
+        controller.pause().stop().destroy()
+        store.clearSession()
+    }
+
+    @Test
+    fun `1단이 나라 이름 듣고 수도 맞히기 모드면 권한이 없을 때 수도 4지선다만 보여 주고 고르면 최종 단계로 넘어간다`() {
+        Shadows.shadowOf(context as Application).denyPermissions(Manifest.permission.RECORD_AUDIO)
+        val store = Store(context)
+        store.saveSession(
+            makeSession(Session.STAGE_FIRST).copy(quizMode1 = QuizMode.SPOKEN_COUNTRY)
+        )
+
+        val controller = Robolectric.buildActivity(RingingActivity::class.java).setup()
+        val activity = controller.get()
+        assertTrue("마이크 권한 안내", hasText(activity.window.decorView, "마이크 권한"))
+
+        denyMic(activity)
+        assertTrue("4지선다로 대체 안내", hasText(activity.window.decorView, "4지선다"))
+        assertTrue("나라 이름 듣고 수도 질문", hasText(activity.window.decorView, "프랑스의 수도는 어디일까요?"))
+        assertNull(
+            "나라 보기 버튼은 없어야 한다",
+            findClickableExact(activity.window.decorView, "프랑스")
+        )
+
+        val paris = findClickableExact(activity.window.decorView, "파리")
+        assertNotNull("수도 보기 버튼(파리)이 있어야 한다", paris)
+        paris!!.performClick()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(
+            "1단 통과 뒤에는 최종 단계로 바뀐다",
+            Session.STAGE_FINAL,
+            store.session()?.stage
+        )
+        assertTrue("앱 열기 안내가 나온다", hasText(activity.window.decorView, "앱 열기"))
+
+        controller.pause().stop().destroy()
+        store.clearSession()
+    }
+
+    @Test
+    fun `최종 미션이 나라 이름 듣고 수도 맞히기 모드면 수도만 고르면 기상 완료 화면이 나온다`() {
+        Shadows.shadowOf(context as Application).denyPermissions(Manifest.permission.RECORD_AUDIO)
+        val store = Store(context)
+        store.saveSession(
+            makeSession(Session.STAGE_FINAL).copy(quizMode2 = QuizMode.SPOKEN_COUNTRY)
+        )
+
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        assertTrue("최종 미션 화면", hasText(activity.window.decorView, "최종 미션"))
+        denyMic(activity)
+        assertTrue("최종 수도 질문", hasText(activity.window.decorView, "일본의 수도는 어디일까요?"))
+        assertNull(
+            "최종 나라 보기 버튼은 없어야 한다",
+            findClickableExact(activity.window.decorView, "일본")
+        )
+
+        val tokyo = findClickableExact(activity.window.decorView, "도쿄")
+        assertNotNull("최종 수도 보기(도쿄)", tokyo)
+        tokyo!!.performClick()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertTrue("기상 완료 화면", hasText(activity.window.decorView, "기상 완료"))
 
         controller.pause().stop().destroy()
         store.clearSession()

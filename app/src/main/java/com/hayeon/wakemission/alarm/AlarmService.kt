@@ -66,6 +66,9 @@ class AlarmService : Service() {
         val (first, second) = Schedule.pickMissions(alarm.activeMissions, null, random)
         // 1단·최종이 둘 다 국기·수도 퀴즈여도 서로 다른 나라가 나오도록 두 나라를 미리 뽑아 둔다.
         val (firstFlag, secondFlag) = FlagQuizBank.pair(random)
+        // v0.4.0: 1단·최종 각각 국기 모드 / 나라 이름 듣고 수도 맞히기 모드를 50:50 무작위로 고른다.
+        val firstMode = FlagQuizBank.randomMode(random)
+        val secondMode = FlagQuizBank.randomMode(random)
 
         val session = Session(
             alarmId = alarm.id,
@@ -77,6 +80,8 @@ class AlarmService : Service() {
             nextRepeatAt = Schedule.nextRepeat(now, alarm.intervalMinutes),
             flag1 = firstFlag.code,
             flag2 = secondFlag.code,
+            quizMode1 = firstMode,
+            quizMode2 = secondMode,
             test = alarm.id == Schedule.TEST_ALARM_ID
         )
         store.saveSession(session)

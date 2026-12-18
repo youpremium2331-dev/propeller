@@ -1,5 +1,6 @@
 package com.hayeon.wakemission.mission
 
+import com.hayeon.wakemission.model.QuizMode
 import kotlin.random.Random
 
 /**
@@ -25,6 +26,10 @@ data class FlagQuestion(
 
     val capitalPrompt: String
         get() = "정답! 수도는 어디일까요?"
+
+    /** 나라 이름 듣고 수도 맞히기 모드(v0.4.0)의 질문 문장. TTS 가 그대로 읽는다. */
+    val spokenPrompt: String
+        get() = "${country}의 수도는 어디일까요?"
 }
 
 /**
@@ -215,6 +220,13 @@ object FlagQuizBank {
         return first to second
     }
 
+    /**
+     * 국기 보고 맞히기 / 나라 이름 듣고 수도 맞히기 중 하나를 무작위(50:50)로 고른다.
+     * [random] 을 주입할 수 있어 테스트에서 시드 재현과 분포를 확인할 수 있다.
+     */
+    fun randomMode(random: Random): QuizMode =
+        if (random.nextBoolean()) QuizMode.FLAG else QuizMode.SPOKEN_COUNTRY
+
     /** 4지선다 보기(정답 1 + 오답 3)를 섞어서 돌려준다. */
     fun choices(question: FlagQuestion, capital: Boolean, random: Random): List<String> {
         val correct = if (capital) question.capital else question.country
@@ -251,6 +263,10 @@ object FlagQuizBank {
 
     fun matchesCapital(question: FlagQuestion, candidates: List<String>): Boolean =
         match(question, candidates).capital
+
+    /** 나라 이름 듣고 수도 맞히기 모드: 수도를 한국어·영어 어느 쪽으로 말해도 정답이다. */
+    fun matchesSpokenCapital(question: FlagQuestion, candidates: List<String>): Boolean =
+        matchesCapital(question, candidates)
 }
 
 /**

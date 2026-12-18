@@ -311,7 +311,8 @@ class MainActivity : ComponentActivity() {
             this,
             container,
             alarm.difficulty,
-            session.flag2
+            session.flag2,
+            session.quizMode2
         ) { onWakeComplete(session) }
         host?.start(session.finalMission)
     }

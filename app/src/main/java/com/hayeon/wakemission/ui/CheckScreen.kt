@@ -108,7 +108,7 @@ class CheckScreen(
         statusRow(
             "음성 읽기 (TTS)",
             ttsOk,
-            if (ttsOk) "국기 문제를 소리로 읽어 줄 수 있어요" else "없으면 문제를 글자로만 보여 줘요",
+            if (ttsOk) "국기·수도 문제를 소리로 읽어 줄 수 있어요" else "없으면 문제를 글자로만 보여 줘요",
             null,
             null
         )

@@ -8,6 +8,7 @@ import com.hayeon.wakemission.data.Store
 import com.hayeon.wakemission.model.Alarm
 import com.hayeon.wakemission.model.Difficulty
 import com.hayeon.wakemission.model.MissionType
+import com.hayeon.wakemission.model.QuizMode
 import com.hayeon.wakemission.model.Schedule
 import com.hayeon.wakemission.model.Session
 import com.hayeon.wakemission.ui.MainActivity
@@ -75,7 +76,8 @@ class AppSmokeTest {
         val session = Session(
             alarmId = 1, token = "abc", startedAt = 1000L, stage = Session.STAGE_FIRST,
             firstMission = MissionType.FLAG_CAPITAL, finalMission = MissionType.ENGLISH_SPEAK,
-            nextRepeatAt = 400_000L, flag1 = "fr", flag2 = "jp"
+            nextRepeatAt = 400_000L, flag1 = "fr", flag2 = "jp",
+            quizMode1 = QuizMode.SPOKEN_COUNTRY, quizMode2 = QuizMode.FLAG
         )
         store.saveSession(session)
         val loaded = Store(context).session()
@@ -85,6 +87,8 @@ class AppSmokeTest {
         assertEquals(400_000L, loaded.nextRepeatAt)
         assertEquals("fr", loaded.flag1)
         assertEquals("jp", loaded.flag2)
+        assertEquals("1단 음성 나라 모드 저장", QuizMode.SPOKEN_COUNTRY, loaded.quizMode1)
+        assertEquals("최종 국기 모드 저장", QuizMode.FLAG, loaded.quizMode2)
         store.clearSession()
         assertNull(Store(context).session())
     }

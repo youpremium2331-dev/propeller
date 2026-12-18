@@ -4,6 +4,7 @@ import android.content.Context
 import com.hayeon.wakemission.model.Alarm
 import com.hayeon.wakemission.model.Difficulty
 import com.hayeon.wakemission.model.MissionType
+import com.hayeon.wakemission.model.QuizMode
 import com.hayeon.wakemission.model.Schedule
 import com.hayeon.wakemission.model.Session
 import com.hayeon.wakemission.model.WakeRecord
@@ -174,6 +175,8 @@ class Store(context: Context) {
         .put("finalMission", s.finalMission.key)
         .put("flag1", s.flag1)
         .put("flag2", s.flag2)
+        .put("quizMode1", s.quizMode1.key)
+        .put("quizMode2", s.quizMode2.key)
         .put("nextRepeatAt", s.nextRepeatAt)
         .put("test", s.test)
 
@@ -187,6 +190,8 @@ class Store(context: Context) {
         nextRepeatAt = o.optLong("nextRepeatAt"),
         flag1 = o.optString("flag1", ""),
         flag2 = o.optString("flag2", ""),
+        quizMode1 = QuizMode.fromKey(o.optString("quizMode1", QuizMode.FLAG.key)),
+        quizMode2 = QuizMode.fromKey(o.optString("quizMode2", QuizMode.FLAG.key)),
         test = o.optBoolean("test", false)
     )
 

@@ -22,6 +22,7 @@ import com.hayeon.wakemission.mission.FlagQuizBank
 import com.hayeon.wakemission.model.Alarm
 import com.hayeon.wakemission.model.Difficulty
 import com.hayeon.wakemission.model.MissionType
+import com.hayeon.wakemission.model.QuizMode
 import com.hayeon.wakemission.model.Schedule
 import com.hayeon.wakemission.model.Session
 import com.hayeon.wakemission.speech.VoiceSupport
@@ -102,7 +103,14 @@ class VoiceMissionTest {
         return null
     }
 
-    private fun session(first: MissionType, last: MissionType, flag1: String = "fr", flag2: String = "jp") = Session(
+    private fun session(
+        first: MissionType,
+        last: MissionType,
+        flag1: String = "fr",
+        flag2: String = "jp",
+        mode1: QuizMode = QuizMode.FLAG,
+        mode2: QuizMode = QuizMode.FLAG
+    ) = Session(
         alarmId = 1,
         token = "flag-token",
         startedAt = System.currentTimeMillis(),
@@ -111,7 +119,9 @@ class VoiceMissionTest {
         finalMission = last,
         nextRepeatAt = System.currentTimeMillis() + 300_000L,
         flag1 = flag1,
-        flag2 = flag2
+        flag2 = flag2,
+        quizMode1 = mode1,
+        quizMode2 = mode2
     )
 
     @Test
@@ -138,6 +148,10 @@ class VoiceMissionTest {
 
     private fun assertNull(value: Any?) {
         assertTrue("null 이어야 한다", value == null)
+    }
+
+    private fun assertNull(message: String, value: Any?) {
+        assertTrue(message, value == null)
     }
 
     @Test
@@ -353,6 +367,163 @@ class VoiceMissionTest {
     }
 
     @Test
+    fun `나라 이름 듣고 수도 맞히기 화면은 국기 없이 질문과 음성 문제를 보여 주고 수도만 받는다`() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        var passedScore: Double? = null
+        val view = FlagCapitalMissionView(
+            activity,
+            Difficulty.NORMAL,
+            null,
+            flagCode = "fr",
+            quizMode = QuizMode.SPOKEN_COUNTRY,
+            onPassed = { passedScore = it },
+            onFallback = {},
+            autoStart = false,
+            voiceAvailableOverride = true
+        )
+        val container = FrameLayout(activity)
+        container.addView(view)
+
+        assertEquals(QuizMode.SPOKEN_COUNTRY, view.currentMode())
+        assertEquals(FlagCapitalMissionView.Phase.CAPITAL, view.currentPhase())
+        assertEquals("프랑스", view.currentQuestion().country)
+        assertTrue("화면 제목", hasText(container, "나라 이름 듣고 수도 맞히기"))
+        assertTrue("질문 문장", hasText(container, "프랑스의 수도는 어디일까요?"))
+        assertTrue("음성 문제 표시", hasText(container, "음성 문제"))
+        assertNull("국기 이미지는 미리 보여 주지 않는다", findByClass(container, "ImageView"))
+        assertNotNull("다시 듣기", findClickable(container, "다시 듣기"))
+        assertNotNull("4지선다로 풀기", findClickable(container, "4지선다로 풀기"))
+
+        // 나라 이름만 말하면 수도가 아니므로 통과하지 못한다.
+        view.submitTranscripts(listOf("프랑스"))
+        assertNull("나라 이름만으로는 통과하지 않는다", passedScore)
+
+        // 수도만 말하면 통과한다(한국어).
+        view.submitTranscripts(listOf("파리"))
+        assertEquals("수도까지 말하면 통과", 1.0, passedScore ?: 0.0, 0.0001)
+
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun `나라 이름 듣고 수도 맞히기는 영어 수도와 한 번에 말한 답도 인정한다`() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        var passedScore: Double? = null
+        val view = FlagCapitalMissionView(
+            activity,
+            Difficulty.NORMAL,
+            null,
+            flagCode = "jp",
+            quizMode = QuizMode.SPOKEN_COUNTRY,
+            onPassed = { passedScore = it },
+            onFallback = {},
+            autoStart = false,
+            voiceAvailableOverride = true
+        )
+        FrameLayout(activity).addView(view)
+
+        assertTrue("일본 질문", hasText(view, "일본의 수도는 어디일까요?"))
+        view.submitTranscripts(listOf("Tokyo"))
+        assertEquals("영어 수도 정답", 1.0, passedScore ?: 0.0, 0.0001)
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun `나라 이름 듣고 수도 맞히기 4지선다는 수도 보기 4개를 바로 보여 주고 맞히면 통과한다`() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        var passed = false
+        val view = FlagChoiceMissionView(
+            activity,
+            Difficulty.NORMAL,
+            flagCode = "fr",
+            quizMode = QuizMode.SPOKEN_COUNTRY,
+            reason = "음성 인식이 3번 연속 실패해서 4지선다로 바꿨어요",
+            onPassed = { passed = true },
+            random = Random(7)
+        )
+        val container = FrameLayout(activity)
+        container.addView(view)
+
+        assertEquals(QuizMode.SPOKEN_COUNTRY, view.currentMode())
+        assertEquals("처음부터 수도 단계", FlagChoiceMissionView.Phase.CAPITAL, view.currentPhase())
+        assertEquals("수도 보기 4개", 4, view.currentOptions().size)
+        assertTrue("정답 수도 포함", "파리" in view.currentOptions())
+        assertTrue("질문 문장", hasText(container, "프랑스의 수도는 어디일까요?"))
+        assertNull("국기 이미지는 보여 주지 않는다", findByClass(container, "ImageView"))
+        assertNull("나라 보기 버튼은 없다", findClickableExact(container, "프랑스"))
+
+        val wrong = view.currentOptions().first { it != "파리" }
+        findClickableExact(container, wrong)!!.performClick()
+        assertFalse("오답은 통과 아님", passed)
+        assertEquals("아직 수도 단계", FlagChoiceMissionView.Phase.CAPITAL, view.currentPhase())
+
+        findClickableExact(container, "파리")!!.performClick()
+        assertTrue("수도까지 맞히면 통과", passed)
+
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun `나라 이름 듣고 수도 맞히기 모드도 인식이 3번 연속 실패하면 4지선다로 전환한다`() {
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        var fallbackReason: String? = null
+        val view = FlagCapitalMissionView(
+            activity,
+            Difficulty.NORMAL,
+            null,
+            flagCode = "fr",
+            quizMode = QuizMode.SPOKEN_COUNTRY,
+            onPassed = {},
+            onFallback = { fallbackReason = it },
+            autoStart = false,
+            voiceAvailableOverride = true
+        )
+        FrameLayout(activity).addView(view)
+
+        view.onRecognitionError(SpeechRecognizer.ERROR_NO_MATCH)
+        view.onRecognitionError(SpeechRecognizer.ERROR_NO_MATCH)
+        assertNull("2번째까지는 아직 폴백 전", fallbackReason)
+        view.onRecognitionError(SpeechRecognizer.ERROR_NO_MATCH)
+        assertNotNull("3번째 실패에서 4지선다로 전환", fallbackReason)
+        assertTrue("폴백 이유에 4지선다", fallbackReason!!.contains("4지선다"))
+
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun `나라 이름 듣고 수도 맞히기 모드는 마이크 권한이 없으면 수도 4지선다로 대체된다`() {
+        denyMic()
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        val container = FrameLayout(activity)
+        val host = MissionHost(
+            activity,
+            container,
+            Difficulty.NORMAL,
+            "fr",
+            QuizMode.SPOKEN_COUNTRY
+        ) {}
+
+        host.start(MissionType.FLAG_CAPITAL)
+        assertTrue("권한 안내가 먼저 뜬다", hasText(container, "마이크 권한"))
+
+        host.onMicPermissionResult(false)
+        val choice = findByClass(container, "FlagChoiceMissionView") as? FlagChoiceMissionView
+        assertNotNull("4지선다 수도 화면으로 대체", choice)
+        assertEquals(QuizMode.SPOKEN_COUNTRY, choice!!.currentMode())
+        assertEquals(FlagChoiceMissionView.Phase.CAPITAL, choice.currentPhase())
+        assertNotNull("수도 보기 버튼(파리)", findClickableExact(container, "파리"))
+        assertNull("나라 보기 버튼은 없다", findClickableExact(container, "프랑스"))
+        assertTrue("질문 문장", hasText(container, "프랑스의 수도는 어디일까요?"))
+
+        controller.pause().stop().destroy()
+    }
+
+    @Test
     fun `새 미션 종류가 저장되고 읽히며 옛 미션 키는 국기·수도로 매핑된다`() {
         val store = Store(context)
         store.saveAlarms(emptyList())
@@ -404,6 +575,7 @@ class VoiceMissionTest {
         assertEquals(MissionType.FLAG_CAPITAL, session!!.firstMission)
         assertEquals(MissionType.FLAG_CAPITAL, session.finalMission)
         assertEquals("국기 코드가 없으면 빈 문자열", "", session.flag1)
+        assertEquals("옛 세션의 출제 모드는 국기 모드로 이행", QuizMode.FLAG, session.quizMode1)
         assertEquals("다음 반복 시각은 유지", 400000L, session.nextRepeatAt)
 
         store.clearSession()

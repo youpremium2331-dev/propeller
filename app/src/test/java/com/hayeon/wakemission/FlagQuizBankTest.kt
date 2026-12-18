@@ -3,6 +3,7 @@ package com.hayeon.wakemission
 import com.hayeon.wakemission.mission.AnswerText
 import com.hayeon.wakemission.mission.FlagQuestion
 import com.hayeon.wakemission.mission.FlagQuizBank
+import com.hayeon.wakemission.model.QuizMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -214,6 +215,76 @@ class FlagQuizBankTest {
             assertEquals("수도 보기 4개", 4, capitalChoices.toSet().size)
             assertTrue("수도 정답 포함", question.capital in capitalChoices)
             assertFalse("다른 나라 정답이 섞이지 않는다", question.code in capitalChoices)
+        }
+    }
+
+    @Test
+    fun `나라 이름 듣고 수도 맞히기 질문 문장은 모든 나라에서 만들어진다`() {
+        for (question in FlagQuizBank.questions) {
+            assertEquals(
+                "${question.country}의 수도는 어디일까요?",
+                question.spokenPrompt
+            )
+        }
+        assertEquals("프랑스의 수도는 어디일까요?", q("프랑스").spokenPrompt)
+        assertEquals("일본의 수도는 어디일까요?", q("일본").spokenPrompt)
+    }
+
+    @Test
+    fun `나라 이름 듣고 수도 맞히기 모드는 30개국 수도만 한국어와 영어로 정답 인정한다`() {
+        for (question in FlagQuizBank.questions) {
+            assertTrue(
+                "${question.country} 한국어 수도",
+                FlagQuizBank.matchesSpokenCapital(question, listOf(question.capital))
+            )
+            assertTrue(
+                "${question.country} 문장 속 한국어 수도",
+                FlagQuizBank.matchesSpokenCapital(question, listOf("정답은 ${question.capital}입니다"))
+            )
+            val english = question.capitalAliases.filter { alias ->
+                alias.any { ch -> ch in 'a'..'z' || ch in 'A'..'Z' }
+            }
+            assertTrue("${question.country} 에 영어 수도 표기가 있어야 한다", english.isNotEmpty())
+            for (alias in english) {
+                assertTrue(
+                    "${question.country} 의 영어 수도 '$alias' 이 정답이어야 한다",
+                    FlagQuizBank.matchesSpokenCapital(question, listOf(alias))
+                )
+                assertTrue(
+                    "대문자로 말해도 정답: '${alias.uppercase()}'",
+                    FlagQuizBank.matchesSpokenCapital(question, listOf(alias.uppercase()))
+                )
+            }
+        }
+
+        val france = q("프랑스")
+        assertTrue("프랑스 → Paris", FlagQuizBank.matchesSpokenCapital(france, listOf("Paris")))
+        assertTrue("프랑스 → 파리", FlagQuizBank.matchesSpokenCapital(france, listOf("파리")))
+        assertTrue("프랑스 파리 한 번에", FlagQuizBank.matchesSpokenCapital(france, listOf("프랑스 파리")))
+        assertFalse("나라 이름만으로는 수도 정답이 아니다", FlagQuizBank.matchesSpokenCapital(france, listOf("프랑스")))
+        assertFalse("틀린 수도", FlagQuizBank.matchesSpokenCapital(france, listOf("런던")))
+        assertFalse("틀린 영어 수도", FlagQuizBank.matchesSpokenCapital(france, listOf("London")))
+        assertFalse("아무 말", FlagQuizBank.matchesSpokenCapital(france, listOf("잘 모르겠어요")))
+    }
+
+    @Test
+    fun `퀴즈 모드는 50대 50으로 무작위 선택되고 시드로 재현된다`() {
+        val random = Random(20261218)
+        val counts = mutableMapOf<QuizMode, Int>()
+        repeat(2000) {
+            val mode = FlagQuizBank.randomMode(random)
+            counts[mode] = (counts[mode] ?: 0) + 1
+        }
+        val flag = counts[QuizMode.FLAG] ?: 0
+        val spoken = counts[QuizMode.SPOKEN_COUNTRY] ?: 0
+        assertEquals("두 모드만 나온다", 2000, flag + spoken)
+        assertTrue("국기 모드가 한쪽으로 치우치지 않는다: $flag", flag in 850..1150)
+        assertTrue("음성 나라 모드가 한쪽으로 치우치지 않는다: $spoken", spoken in 850..1150)
+
+        val a = Random(42)
+        val b = Random(42)
+        repeat(100) {
+            assertEquals("같은 시드는 같은 순서", FlagQuizBank.randomMode(a), FlagQuizBank.randomMode(b))
         }
     }
 

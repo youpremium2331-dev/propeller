@@ -37,6 +37,24 @@ enum class Difficulty(val key: String, val label: String) {
     }
 }
 
+/**
+ * 국기·수도 퀴즈 출제 방식(v0.4.0).
+ * 미션이 시작될 때 1단·최종 각각 50:50 무작위로 고른다.
+ */
+enum class QuizMode(val key: String, val label: String) {
+    /** v0.3.0 방식: 국기를 보고 나라 이름 → 수도 이름을 말한다. */
+    FLAG("flag", "국기 보고 나라·수도 맞히기"),
+
+    /** v0.4.0 신규: 국기 없이 나라 이름을 듣고 수도만 말한다. */
+    SPOKEN_COUNTRY("spoken_country", "나라 이름 듣고 수도 맞히기");
+
+    companion object {
+        /** 저장된 키를 읽는다. 없거나 알 수 없는 값이면 기존 방식(국기)으로 안전하게 진행한다. */
+        fun fromKey(key: String?): QuizMode =
+            entries.firstOrNull { it.key == key } ?: FLAG
+    }
+}
+
 /** 계속 울리는 간격. 기본 5분. */
 enum class RepeatOption(val minutes: Int, val label: String) {
     M1(1, "1분"),
@@ -131,6 +149,10 @@ data class Session(
     val flag1: String = "",
     /** 최종 국기 문제 코드. */
     val flag2: String = "",
+    /** 1단 국기·수도 퀴즈 출제 방식. */
+    val quizMode1: QuizMode = QuizMode.FLAG,
+    /** 최종 국기·수도 퀴즈 출제 방식. */
+    val quizMode2: QuizMode = QuizMode.FLAG,
     val test: Boolean = false
 ) {
     val isFinalStage: Boolean

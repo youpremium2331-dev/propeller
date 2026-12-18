@@ -105,7 +105,8 @@ class RingingActivity : ComponentActivity() {
                 this,
                 container,
                 a?.difficulty ?: com.hayeon.wakemission.model.Difficulty.HARD,
-                s.flag1
+                s.flag1,
+                s.quizMode1
             ) { showPassedOverlay() }
             host?.start(s.firstMission)
         }
