@@ -118,7 +118,7 @@ class EnglishSpeakMissionView(
             listening = false
         }
         if (!VoiceSupport.canRunVoiceMission(context)) {
-            switchToDrawing("음성 인식을 쓸 수 없어 그림 미션으로 바꿨어요")
+            switchToFallback("음성 인식을 쓸 수 없어 4지선다로 바꿨어요")
             return
         }
         listening = true

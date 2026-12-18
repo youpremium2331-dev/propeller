@@ -9,8 +9,7 @@ import android.os.IBinder
 import android.os.PowerManager
 import android.util.Log
 import com.hayeon.wakemission.data.Store
-import com.hayeon.wakemission.mission.ColorPalette
-import com.hayeon.wakemission.mission.ShapeTemplates
+import com.hayeon.wakemission.mission.FlagQuizBank
 import com.hayeon.wakemission.model.Alarm
 import com.hayeon.wakemission.model.Schedule
 import com.hayeon.wakemission.model.Session
@@ -65,10 +64,8 @@ class AlarmService : Service() {
         val now = System.currentTimeMillis()
         val random = Random(now xor alarmId.toLong())
         val (first, second) = Schedule.pickMissions(alarm.activeMissions, null, random)
-        val shape1 = ShapeTemplates.random(random)
-        val shape2 = ShapeTemplates.random(random, avoidKey = shape1.key)
-        val color1 = ColorPalette.all.random(random)
-        val color2 = ColorPalette.all.filter { it.hex != color1.hex }.random(random)
+        // 1단·최종이 둘 다 국기·수도 퀴즈여도 서로 다른 나라가 나오도록 두 나라를 미리 뽑아 둔다.
+        val (firstFlag, secondFlag) = FlagQuizBank.pair(random)
 
         val session = Session(
             alarmId = alarm.id,
@@ -77,11 +74,9 @@ class AlarmService : Service() {
             stage = Session.STAGE_FIRST,
             firstMission = first,
             finalMission = second,
-            shape1 = shape1.key,
-            shape2 = shape2.key,
-            color1 = color1.hex,
-            color2 = color2.hex,
             nextRepeatAt = Schedule.nextRepeat(now, alarm.intervalMinutes),
+            flag1 = firstFlag.code,
+            flag2 = secondFlag.code,
             test = alarm.id == Schedule.TEST_ALARM_ID
         )
         store.saveSession(session)

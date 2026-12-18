@@ -47,7 +47,7 @@ object Schedule {
         first: MissionType?,
         random: kotlin.random.Random
     ): Pair<MissionType, MissionType> {
-        val pool = if (enabled.isEmpty()) setOf(MissionType.DRAW) else enabled
+        val pool = if (enabled.isEmpty()) setOf(MissionType.FLAG_CAPITAL) else enabled
         val firstPick = first ?: pool.random(random)
         val others = pool.filter { it != firstPick }
         val second = if (others.isNotEmpty()) others.random(random) else firstPick
@@ -65,7 +65,7 @@ object Schedule {
         oneShot = true,
         intervalMinutes = intervalMinutes,
         difficulty = Difficulty.HARD,
-        missions = setOf(MissionType.DRAW, MissionType.COLOR),
+        missions = setOf(MissionType.FLAG_CAPITAL),
         enabled = true
     )
 }

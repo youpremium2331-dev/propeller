@@ -311,8 +311,7 @@ class MainActivity : ComponentActivity() {
             this,
             container,
             alarm.difficulty,
-            session.shape2,
-            session.color2
+            session.flag2
         ) { onWakeComplete(session) }
         host?.start(session.finalMission)
     }
@@ -372,9 +371,7 @@ class MainActivity : ComponentActivity() {
         val granted = grantResults.isNotEmpty() &&
             grantResults[0] == PackageManager.PERMISSION_GRANTED
         when (requestCode) {
-            MissionHost.REQUEST_CAMERA -> host?.onCameraPermissionResult(granted)
             MissionHost.REQUEST_MIC -> host?.onMicPermissionResult(granted)
-            MissionHost.REQUEST_CAMERA + 1 -> if (mode == MODE_CHECK) renderCheck()
             MissionHost.REQUEST_MIC + 1 -> if (mode == MODE_CHECK) renderCheck()
         }
     }

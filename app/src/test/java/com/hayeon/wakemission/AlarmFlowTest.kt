@@ -45,7 +45,7 @@ class AlarmFlowTest {
             days = DayOfWeek.entries.toSet(),
             intervalMinutes = 5,
             difficulty = Difficulty.HARD,
-            missions = setOf(MissionType.DRAW, MissionType.COLOR)
+            missions = setOf(MissionType.FLAG_CAPITAL)
         )
         store.upsert(alarm)
         return alarm
@@ -67,6 +67,11 @@ class AlarmFlowTest {
         assertEquals(Session.STAGE_FIRST, session!!.stage)
         assertEquals(alarm.id, session.alarmId)
         assertTrue(session.nextRepeatAt > session.startedAt)
+        assertEquals(MissionType.FLAG_CAPITAL, session.firstMission)
+        assertEquals(MissionType.FLAG_CAPITAL, session.finalMission)
+        assertTrue("1단 국기 문제가 배정된다", session.flag1.isNotBlank())
+        assertTrue("최종 국기 문제가 배정된다", session.flag2.isNotBlank())
+        assertTrue("1단과 최종은 서로 다른 나라", session.flag1 != session.flag2)
 
         val shadowAm = Shadows.shadowOf(context.getSystemService(AlarmManager::class.java))
         assertTrue("반복 알람이 예약돼야 한다", shadowAm.scheduledAlarms.isNotEmpty())
@@ -178,13 +183,10 @@ class AlarmFlowTest {
                 token = "ring-token",
                 startedAt = System.currentTimeMillis(),
                 stage = Session.STAGE_FIRST,
-                firstMission = MissionType.DRAW,
-                finalMission = MissionType.COLOR,
-                shape1 = "star",
-                shape2 = "heart",
-                color1 = "#E5484D",
-                color2 = "#2F6FE0",
-                nextRepeatAt = System.currentTimeMillis() + 300_000L
+                firstMission = MissionType.FLAG_CAPITAL,
+                finalMission = MissionType.FLAG_CAPITAL,
+                nextRepeatAt = System.currentTimeMillis() + 300_000L,
+                flag1 = "fr", flag2 = "jp"
             )
         )
         val controller = Robolectric.buildActivity(RingingActivity::class.java).setup()

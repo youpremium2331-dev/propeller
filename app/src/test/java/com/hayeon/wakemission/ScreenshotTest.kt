@@ -4,14 +4,16 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
+import android.widget.FrameLayout
 import androidx.test.core.app.ApplicationProvider
 import com.hayeon.wakemission.data.Store
+import com.hayeon.wakemission.mission.EnglishSpeakMissionView
+import com.hayeon.wakemission.mission.FlagCapitalMissionView
+import com.hayeon.wakemission.mission.FlagChoiceMissionView
 import com.hayeon.wakemission.model.Alarm
 import com.hayeon.wakemission.model.Difficulty
 import com.hayeon.wakemission.model.MissionType
-import com.hayeon.wakemission.model.Session
 import com.hayeon.wakemission.ui.MainActivity
-import com.hayeon.wakemission.ui.RingingActivity
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -82,16 +84,25 @@ class ScreenshotTest {
         return null
     }
 
+    private fun box(activity: MainActivity): FrameLayout = FrameLayout(activity).apply {
+        setBackgroundColor(android.graphics.Color.parseColor("#0E1116"))
+        setPadding(24, 24, 24, 24)
+    }
+
     @Test
     fun `주요 화면 캡처`() {
         val store = Store(ApplicationProvider.getApplicationContext())
         store.saveAlarms(
             listOf(
-                Alarm(1, 6, 40, DayOfWeek.entries.toSet(), intervalMinutes = 5,
-                    difficulty = Difficulty.HARD, missions = setOf(MissionType.DRAW, MissionType.COLOR)),
-                Alarm(2, 7, 30, setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY),
+                Alarm(
+                    1, 6, 40, DayOfWeek.entries.toSet(), intervalMinutes = 5,
+                    difficulty = Difficulty.HARD, missions = setOf(MissionType.FLAG_CAPITAL)
+                ),
+                Alarm(
+                    2, 7, 30, setOf(DayOfWeek.MONDAY, DayOfWeek.WEDNESDAY, DayOfWeek.FRIDAY),
                     intervalMinutes = 3, difficulty = Difficulty.NORMAL,
-                    missions = setOf(MissionType.DRAW))
+                    missions = setOf(MissionType.FLAG_CAPITAL, MissionType.ENGLISH_SPEAK)
+                )
             )
         )
         store.clearSession()
@@ -100,56 +111,78 @@ class ScreenshotTest {
         capture(list.get().window.decorView, "1-list.png")
         list.pause().stop().destroy()
 
-        store.saveSession(
-            Session(
-                alarmId = 1, token = "shot", startedAt = System.currentTimeMillis(),
-                stage = Session.STAGE_FIRST, firstMission = MissionType.DRAW,
-                finalMission = MissionType.COLOR, shape1 = "star", shape2 = "heart",
-                color1 = "#E5484D", color2 = "#2F6FE0",
-                nextRepeatAt = System.currentTimeMillis() + 300_000L
+        // 국기 & 수도 음성 퀴즈 화면(v0.3.0) — 실제 기기에서는 TTS 가 문제를 읽어 준다.
+        val quizActivity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val quizBox = box(quizActivity)
+        quizBox.addView(
+            FlagCapitalMissionView(
+                quizActivity,
+                Difficulty.NORMAL,
+                null,
+                flagCode = "fr",
+                onPassed = {},
+                onFallback = {},
+                autoStart = false,
+                voiceAvailableOverride = true
             )
         )
-        val ringing = Robolectric.buildActivity(RingingActivity::class.java).setup()
-        capture(ringing.get().window.decorView, "2-ringing-draw.png")
-        ringing.pause().stop().destroy()
+        capture(quizBox, "2-flag-quiz.png")
+        quizActivity.finish()
 
-        // 최종 미션 화면
-        store.saveSession(
-            Session(
-                alarmId = 1, token = "shot2", startedAt = System.currentTimeMillis(),
-                stage = Session.STAGE_FINAL, firstMission = MissionType.COLOR,
-                finalMission = MissionType.DRAW, shape1 = "circle", shape2 = "duck",
-                color1 = "#E5484D", color2 = "#2F6FE0",
-                nextRepeatAt = System.currentTimeMillis() + 300_000L
+        // 최종 단계용 다른 나라(일본)
+        val finalActivity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val finalBox = box(finalActivity)
+        finalBox.addView(
+            FlagCapitalMissionView(
+                finalActivity,
+                Difficulty.NORMAL,
+                null,
+                flagCode = "jp",
+                onPassed = {},
+                onFallback = {},
+                autoStart = false,
+                voiceAvailableOverride = true
             )
         )
-        val finalScreen = Robolectric.buildActivity(MainActivity::class.java).setup()
-        capture(finalScreen.get().window.decorView, "3-final-draw.png")
-        finalScreen.pause().stop().destroy()
-        store.clearSession()
+        capture(finalBox, "3-flag-quiz-jp.png")
+        finalActivity.finish()
+
+        // 4지선다 안전장치 화면
+        val choiceActivity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        val choiceBox = box(choiceActivity)
+        choiceBox.addView(
+            FlagChoiceMissionView(
+                choiceActivity,
+                Difficulty.NORMAL,
+                flagCode = "fr",
+                reason = "음성 인식이 3번 연속 실패해서 4지선다로 바꿨어요",
+                onPassed = {}
+            )
+        )
+        capture(choiceBox, "4-flag-choice.png")
+        choiceActivity.finish()
 
         // 알람 추가 화면
         val editor = Robolectric.buildActivity(MainActivity::class.java).setup()
         val addButton = findClickableText(editor.get().window.decorView, "알람 추가")
         addButton?.performClick()
         Shadows.shadowOf(Looper.getMainLooper()).idle()
-        captureScroll(editor.get().window.decorView, "4-editor.png")
+        captureScroll(editor.get().window.decorView, "5-editor.png")
         editor.pause().stop().destroy()
 
         // 점검 화면
         val check = Robolectric.buildActivity(MainActivity::class.java).setup()
         findClickableText(check.get().window.decorView, "점검")?.performClick()
         Shadows.shadowOf(Looper.getMainLooper()).idle()
-        captureScroll(check.get().window.decorView, "5-check.png")
+        captureScroll(check.get().window.decorView, "6-check.png")
         check.pause().stop().destroy()
 
-        // 영어 문장 말하기 미션 화면(v0.2.0)
+        // 영어 문장 말하기 미션 화면(선택 옵션)
         val voice = Robolectric.buildActivity(MainActivity::class.java).setup()
         val voiceActivity = voice.get()
-        val voiceBox = android.widget.FrameLayout(voiceActivity)
-        voiceBox.setBackgroundColor(android.graphics.Color.parseColor("#0E1116"))
+        val voiceBox = box(voiceActivity)
         voiceBox.addView(
-            com.hayeon.wakemission.mission.EnglishSpeakMissionView(
+            EnglishSpeakMissionView(
                 voiceActivity,
                 Difficulty.EASY,
                 null,
@@ -157,23 +190,8 @@ class ScreenshotTest {
                 onFallback = {}
             )
         )
-        capture(voiceBox, "6-english-mission.png")
+        capture(voiceBox, "7-english-mission.png")
         voice.pause().stop().destroy()
-
-        // 음성 퀴즈 미션 화면(v0.2.0) — 실제 기기에서는 TTS 가 문제를 읽어 준다.
-        val quizActivity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
-        val quizBox = android.widget.FrameLayout(quizActivity)
-        quizBox.setBackgroundColor(android.graphics.Color.parseColor("#0E1116"))
-        quizBox.addView(
-            com.hayeon.wakemission.mission.VoiceQuizMissionView(
-                quizActivity,
-                Difficulty.HARD,
-                null,
-                onPassed = {},
-                onFallback = {}
-            )
-        )
-        capture(quizBox, "7-voice-quiz.png")
     }
 
     private fun findClickableText(root: View, text: String): View? {

@@ -1,18 +1,19 @@
 package com.hayeon.wakemission
 
+import android.Manifest
+import android.app.Application
 import android.content.Context
-import android.os.SystemClock
-import android.view.MotionEvent
+import android.content.pm.PackageManager
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import com.hayeon.wakemission.data.Store
-import com.hayeon.wakemission.mission.ShapeTemplates
-import com.hayeon.wakemission.model.Difficulty
 import com.hayeon.wakemission.model.MissionType
 import com.hayeon.wakemission.model.Session
 import com.hayeon.wakemission.ui.MainActivity
+import com.hayeon.wakemission.ui.MissionHost
 import com.hayeon.wakemission.ui.RingingActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -23,11 +24,11 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows
 import org.robolectric.annotation.Config
-import android.os.Looper
 
 /**
- * 미션을 실제로 '그려서' 통과시키는 통합 테스트.
- * 손가락 대신 터치 이벤트를 템플릿 모양대로 흘려 넣어 캔버스 → 판정 → 콜백까지 확인한다.
+ * 국기·수도 미션을 실제 화면에서 통과시키는 통합 테스트.
+ * 음성 인식 대신 4지선다(안전장치) 화면에서 나라 → 수도 순서로 눌러
+ * 캔버스 → 판정 → 단계 전환 → 기상 완료까지 확인한다.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -40,116 +41,12 @@ class MissionFlowTest {
         token = "mission-token",
         startedAt = System.currentTimeMillis(),
         stage = stage,
-        firstMission = MissionType.DRAW,
-        finalMission = MissionType.DRAW,
-        shape1 = "star",
-        shape2 = "star",
-        color1 = "#E5484D",
-        color2 = "#2F6FE0",
-        nextRepeatAt = System.currentTimeMillis() + 300_000L
+        firstMission = MissionType.FLAG_CAPITAL,
+        finalMission = MissionType.FLAG_CAPITAL,
+        nextRepeatAt = System.currentTimeMillis() + 300_000L,
+        flag1 = "fr",
+        flag2 = "jp"
     )
-
-    private fun forceLayout(root: View, w: Int = 1080, h: Int = 1920) {
-        root.measure(
-            View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY)
-        )
-        root.layout(0, 0, w, h)
-    }
-
-    private fun findCanvas(root: View): View? {
-        if (root.javaClass.simpleName == "StrokeCanvas") return root
-        if (root is ViewGroup) {
-            for (i in 0 until root.childCount) {
-                findCanvas(root.getChildAt(i))?.let { return it }
-            }
-        }
-        return null
-    }
-
-    private fun findText(root: View, text: String): TextView? {
-        if (root is TextView && root.text?.toString() == text) return root
-        if (root is ViewGroup) {
-            for (i in 0 until root.childCount) {
-                findText(root.getChildAt(i), text)?.let { return it }
-            }
-        }
-        return null
-    }
-
-    private fun drawShape(view: View, shapeKey: String) {
-        val template = ShapeTemplates.byKey(shapeKey)
-        val w = view.width.toFloat()
-        val h = view.height.toFloat()
-        var t = SystemClock.uptimeMillis()
-        for (line in template.polylines) {
-            val first = line.first()
-            view.dispatchTouchEvent(
-                MotionEvent.obtain(t, t, MotionEvent.ACTION_DOWN, first.x * w, first.y * h, 0)
-            )
-            for (p in line.drop(1)) {
-                t += 8
-                view.dispatchTouchEvent(
-                    MotionEvent.obtain(t, t, MotionEvent.ACTION_MOVE, p.x * w, p.y * h, 0)
-                )
-            }
-            t += 8
-            view.dispatchTouchEvent(MotionEvent.obtain(t, t, MotionEvent.ACTION_UP, 0f, 0f, 0))
-        }
-        Shadows.shadowOf(Looper.getMainLooper()).idle()
-    }
-
-    @Test
-    fun `1단 미션을 그려 통과하면 최종 단계로 넘어간다`() {
-        val store = Store(context)
-        store.saveSession(makeSession(Session.STAGE_FIRST))
-
-        val controller = Robolectric.buildActivity(RingingActivity::class.java).setup()
-        val activity = controller.get()
-        forceLayout(activity.window.decorView)
-
-        val canvas = findCanvas(activity.window.decorView)
-        assertNotNull("그림 캔버스가 있어야 한다", canvas)
-        drawShape(canvas!!, "star")
-
-        val confirm = findText(activity.window.decorView, "확인")
-        assertNotNull("확인 버튼이 있어야 한다", confirm)
-        confirm!!.performClick()
-        Shadows.shadowOf(Looper.getMainLooper()).idle()
-
-        assertEquals(
-            "1단 통과 뒤에는 최종 단계로 바뀐다",
-            Session.STAGE_FINAL, store.session()?.stage
-        )
-        assertTrue("앱 열기 안내가 나온다", hasText(activity.window.decorView, "앱 열기"))
-
-        controller.pause().stop().destroy()
-        store.clearSession()
-    }
-
-    @Test
-    fun `최종 미션을 그려 통과하면 기상 완료 화면이 나온다`() {
-        val store = Store(context)
-        store.saveSession(makeSession(Session.STAGE_FINAL))
-
-        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
-        val activity = controller.get()
-        forceLayout(activity.window.decorView)
-
-        val canvas = findCanvas(activity.window.decorView)
-        assertNotNull("최종 미션 캔버스가 있어야 한다", canvas)
-        drawShape(canvas!!, "star")
-
-        val confirm = findText(activity.window.decorView, "확인")
-        assertNotNull(confirm)
-        confirm!!.performClick()
-        Shadows.shadowOf(Looper.getMainLooper()).idle()
-
-        assertTrue("기상 완료 화면", hasText(activity.window.decorView, "기상 완료"))
-
-        controller.pause().stop().destroy()
-        store.clearSession()
-    }
 
     private fun hasText(view: View, target: String): Boolean {
         if (view is TextView && view.text?.contains(target) == true) return true
@@ -161,6 +58,87 @@ class MissionFlowTest {
         return false
     }
 
-    @Suppress("unused")
-    private fun difficultyRef(): Difficulty = Difficulty.HARD
+    private fun findClickableExact(root: View, text: String): View? {
+        if (root is TextView && root.isClickable && root.text?.toString() == text) return root
+        if (root is ViewGroup) {
+            for (i in 0 until root.childCount) {
+                findClickableExact(root.getChildAt(i), text)?.let { return it }
+            }
+        }
+        return null
+    }
+
+    private fun denyMic(activity: androidx.activity.ComponentActivity) {
+        activity.onRequestPermissionsResult(
+            MissionHost.REQUEST_MIC,
+            arrayOf(Manifest.permission.RECORD_AUDIO),
+            intArrayOf(PackageManager.PERMISSION_DENIED)
+        )
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+    }
+
+    @Test
+    fun `1단 국기 미션은 권한이 없으면 4지선다로 대체되고 나라와 수도를 고르면 최종 단계로 넘어간다`() {
+        Shadows.shadowOf(context as Application).denyPermissions(Manifest.permission.RECORD_AUDIO)
+        val store = Store(context)
+        store.saveSession(makeSession(Session.STAGE_FIRST))
+
+        val controller = Robolectric.buildActivity(RingingActivity::class.java).setup()
+        val activity = controller.get()
+        assertEquals("1단계 미션은 국기·수도", MissionType.FLAG_CAPITAL, store.session()?.firstMission)
+        assertTrue("마이크 권한 안내", hasText(activity.window.decorView, "마이크 권한"))
+
+        denyMic(activity)
+        assertTrue("4지선다로 대체 안내", hasText(activity.window.decorView, "4지선다"))
+        assertTrue("국기 질문", hasText(activity.window.decorView, "이 국기는 어느 나라일까요?"))
+
+        val france = findClickableExact(activity.window.decorView, "프랑스")
+        assertNotNull("나라 보기 버튼(프랑스)이 있어야 한다", france)
+        france!!.performClick()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+        assertTrue("수도 질문으로 넘어간다", hasText(activity.window.decorView, "수도는 어디일까요?"))
+
+        val paris = findClickableExact(activity.window.decorView, "파리")
+        assertNotNull("수도 보기 버튼(파리)이 있어야 한다", paris)
+        paris!!.performClick()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(
+            "1단 통과 뒤에는 최종 단계로 바뀐다",
+            Session.STAGE_FINAL,
+            store.session()?.stage
+        )
+        assertTrue("앱 열기 안내가 나온다", hasText(activity.window.decorView, "앱 열기"))
+
+        controller.pause().stop().destroy()
+        store.clearSession()
+    }
+
+    @Test
+    fun `최종 국기 미션을 나라와 수도 순서로 고르면 기상 완료 화면이 나온다`() {
+        Shadows.shadowOf(context as Application).denyPermissions(Manifest.permission.RECORD_AUDIO)
+        val store = Store(context)
+        store.saveSession(makeSession(Session.STAGE_FINAL))
+
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val activity = controller.get()
+        assertTrue("최종 미션 화면", hasText(activity.window.decorView, "최종 미션"))
+        denyMic(activity)
+        assertTrue("최종 나라 질문", hasText(activity.window.decorView, "이 국기는 어느 나라일까요?"))
+
+        val japan = findClickableExact(activity.window.decorView, "일본")
+        assertNotNull("최종 나라 보기(일본)", japan)
+        japan!!.performClick()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        val tokyo = findClickableExact(activity.window.decorView, "도쿄")
+        assertNotNull("최종 수도 보기(도쿄)", tokyo)
+        tokyo!!.performClick()
+        Shadows.shadowOf(Looper.getMainLooper()).idle()
+
+        assertTrue("기상 완료 화면", hasText(activity.window.decorView, "기상 완료"))
+
+        controller.pause().stop().destroy()
+        store.clearSession()
+    }
 }

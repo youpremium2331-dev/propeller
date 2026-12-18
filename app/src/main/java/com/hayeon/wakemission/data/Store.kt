@@ -149,6 +149,7 @@ class Store(context: Context) {
         val missions = mutableSetOf<MissionType>()
         val missionArr = o.optJSONArray("missions") ?: JSONArray()
         for (i in 0 until missionArr.length()) {
+            // fromKey 가 구버전 draw·color 미션 키도 국기·수도 퀴즈로 매핑한다.
             missions.add(MissionType.fromKey(missionArr.optString(i)))
         }
         return Alarm(
@@ -159,7 +160,7 @@ class Store(context: Context) {
             oneShot = o.optBoolean("oneShot", false),
             intervalMinutes = o.optInt("intervalMinutes", 5),
             difficulty = Difficulty.fromKey(o.optString("difficulty")),
-            missions = if (missions.isEmpty()) setOf(MissionType.DRAW) else missions,
+            missions = if (missions.isEmpty()) setOf(MissionType.FLAG_CAPITAL) else missions,
             enabled = o.optBoolean("enabled", true)
         )
     }
@@ -171,10 +172,8 @@ class Store(context: Context) {
         .put("stage", s.stage)
         .put("firstMission", s.firstMission.key)
         .put("finalMission", s.finalMission.key)
-        .put("shape1", s.shape1)
-        .put("shape2", s.shape2)
-        .put("color1", s.color1)
-        .put("color2", s.color2)
+        .put("flag1", s.flag1)
+        .put("flag2", s.flag2)
         .put("nextRepeatAt", s.nextRepeatAt)
         .put("test", s.test)
 
@@ -185,11 +184,9 @@ class Store(context: Context) {
         stage = o.optInt("stage", Session.STAGE_FIRST),
         firstMission = MissionType.fromKey(o.optString("firstMission")),
         finalMission = MissionType.fromKey(o.optString("finalMission")),
-        shape1 = o.optString("shape1", "star"),
-        shape2 = o.optString("shape2", "heart"),
-        color1 = o.optString("color1", "#E5484D"),
-        color2 = o.optString("color2", "#2F6FE0"),
         nextRepeatAt = o.optLong("nextRepeatAt"),
+        flag1 = o.optString("flag1", ""),
+        flag2 = o.optString("flag2", ""),
         test = o.optBoolean("test", false)
     )
 

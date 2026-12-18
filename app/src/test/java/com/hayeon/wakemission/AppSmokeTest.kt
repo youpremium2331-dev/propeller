@@ -51,13 +51,14 @@ class AppSmokeTest {
         val alarm = Alarm(
             id = store.nextAlarmId(), hour = 7, minute = 0,
             days = DayOfWeek.entries.toSet(), difficulty = Difficulty.HARD,
-            missions = setOf(MissionType.DRAW, MissionType.COLOR)
+            missions = setOf(MissionType.FLAG_CAPITAL)
         )
         store.upsert(alarm)
         val saved = Store(context).alarms().firstOrNull { it.id == alarm.id }
         assertNotNull(saved)
         assertEquals(7, saved!!.hour)
-        assertEquals(2, saved.activeMissions.size)
+        assertEquals(1, saved.activeMissions.size)
+        assertEquals(setOf(MissionType.FLAG_CAPITAL), saved.missions)
 
         val am = context.getSystemService(AlarmManager::class.java)
         val shadow = Shadows.shadowOf(am)
@@ -73,9 +74,8 @@ class AppSmokeTest {
         assertNull(store.session())
         val session = Session(
             alarmId = 1, token = "abc", startedAt = 1000L, stage = Session.STAGE_FIRST,
-            firstMission = MissionType.DRAW, finalMission = MissionType.COLOR,
-            shape1 = "star", shape2 = "heart", color1 = "#E5484D", color2 = "#2F6FE0",
-            nextRepeatAt = 400_000L
+            firstMission = MissionType.FLAG_CAPITAL, finalMission = MissionType.ENGLISH_SPEAK,
+            nextRepeatAt = 400_000L, flag1 = "fr", flag2 = "jp"
         )
         store.saveSession(session)
         val loaded = Store(context).session()
@@ -83,6 +83,8 @@ class AppSmokeTest {
         assertEquals("abc", loaded!!.token)
         assertEquals(Session.STAGE_FIRST, loaded.stage)
         assertEquals(400_000L, loaded.nextRepeatAt)
+        assertEquals("fr", loaded.flag1)
+        assertEquals("jp", loaded.flag2)
         store.clearSession()
         assertNull(Store(context).session())
     }
@@ -94,9 +96,9 @@ class AppSmokeTest {
             Session(
                 alarmId = 1, token = "tok", startedAt = System.currentTimeMillis(),
                 stage = Session.STAGE_FIRST,
-                firstMission = MissionType.DRAW, finalMission = MissionType.COLOR,
-                shape1 = "star", shape2 = "heart", color1 = "#E5484D", color2 = "#2F6FE0",
-                nextRepeatAt = System.currentTimeMillis() + 300_000L
+                firstMission = MissionType.FLAG_CAPITAL, finalMission = MissionType.FLAG_CAPITAL,
+                nextRepeatAt = System.currentTimeMillis() + 300_000L,
+                flag1 = "fr", flag2 = "jp"
             )
         )
         val controller = Robolectric.buildActivity(MainActivity::class.java).setup()

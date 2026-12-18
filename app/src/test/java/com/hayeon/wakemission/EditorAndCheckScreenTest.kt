@@ -77,7 +77,11 @@ class EditorAndCheckScreenTest {
         val alarm = alarms.first()
         assertEquals(com.hayeon.wakemission.model.Difficulty.HARD, alarm.difficulty)
         assertEquals(5, alarm.intervalMinutes)
-        assertEquals(2, alarm.activeMissions.size)
+        assertEquals("새 알람의 기본 미션은 국기·수도 퀴즈 하나", 1, alarm.activeMissions.size)
+        assertEquals(
+            setOf(com.hayeon.wakemission.model.MissionType.FLAG_CAPITAL),
+            alarm.missions
+        )
 
         val shadowAm = Shadows.shadowOf(context.getSystemService(AlarmManager::class.java))
         assertNotNull("저장하면 예약된다", shadowAm.nextScheduledAlarm)
@@ -117,7 +121,10 @@ class EditorAndCheckScreenTest {
         val decor = activity.window.decorView
         assertTrue("배터리 항목", findText(decor, "배터리 최적화") != null)
         assertTrue("정확한 알람 항목", findText(decor, "정확한 알람") != null)
-        assertTrue("카메라 항목", findText(decor, "카메라") != null)
+        assertTrue("마이크 항목", findText(decor, "마이크") != null)
+        assertTrue("국기·수도 항목", findText(decor, "국기·수도") != null)
+        assertTrue("카메라 항목은 없다", findText(decor, "카메라") == null)
+        assertTrue("색상 미션 항목도 없다", findText(decor, "색상 미션") == null)
         assertTrue("강제 종료 경고", findText(decor, "강제 종료") != null)
 
         assertTrue(click(decor, "1분 뒤 테스트 알람 울리기"))

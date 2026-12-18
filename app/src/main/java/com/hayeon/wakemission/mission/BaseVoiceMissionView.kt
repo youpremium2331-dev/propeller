@@ -17,12 +17,12 @@ import com.hayeon.wakemission.ui.Ui
 import java.util.Locale
 
 /**
- * 음성 미션(퀴즈·영어 말하기)의 공통 뼈대.
+ * 음성 미션(국기·수도 퀴즈, 영어 말하기)의 공통 뼈대.
  *
  * 흐름: 알람음 줄이기(ducking) → TTS 로 읽기 → 음성 인식 → 판정.
  * 오답·시간 초과·인식 실패 때는 곧바로 알람음을 되돌린다.
- * 인식이 3번 연속 실패하면(권한·엔진·마이크 문제) 그림 미션으로 넘겨 알람이 먹통이 되지 않게 한다.
- * 사용자가 직접 [그림 미션으로 바꾸기]를 누를 수도 있다.
+ * 인식이 3번 연속 실패하면(권한·엔진·마이크 문제) 화면 4지선다 터치 문제로 넘겨 알람이 먹통이 되지 않게 한다.
+ * 사용자가 직접 [4지선다로 풀기]를 누를 수도 있다.
  */
 abstract class BaseVoiceMissionView(
     context: Context,
@@ -76,10 +76,10 @@ abstract class BaseVoiceMissionView(
         body.addView(statusText, LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
     }
 
-    /** 안전장치: 언제든 그림 미션으로 넘어갈 수 있는 버튼. */
-    protected fun addFallbackButton(label: String = "그림 미션으로 바꾸기") {
+    /** 안전장치: 언제든 4지선다 터치 문제로 넘어갈 수 있는 버튼. */
+    protected fun addFallbackButton(label: String = "4지선다로 풀기") {
         val btn = Ui.actionButton(context, label, filled = false, sizeSp = 14f) {
-            switchToDrawing("직접 요청해서 그림 미션으로 바꿨어요")
+            switchToFallback("직접 요청해서 4지선다로 바꿨어요")
         }
         body.addView(
             btn,
@@ -141,14 +141,14 @@ abstract class BaseVoiceMissionView(
     }
 
     /**
-     * 인식 자체가 실패한 경우. 소리를 되돌리고, 3번 연속이면 그림 미션으로 바꾼다.
+     * 인식 자체가 실패한 경우. 소리를 되돌리고, 3번 연속이면 4지선다로 바꾼다.
      * [treatAsRetry] 가 참이면 아직 여유가 있을 때 같은 문제로 다시 듣는다.
      */
     protected fun failRecognition(error: Int, message: String, treatAsRetry: Boolean = true) {
         restoreAlarm()
         failures++
         if (failures >= MAX_FAILURES) {
-            switchToDrawing(fallbackReason(error))
+            switchToFallback(fallbackReason(error))
             return
         }
         statusText.setTextColor(Ui.DANGER)
@@ -163,13 +163,13 @@ abstract class BaseVoiceMissionView(
 
     private fun fallbackReason(error: Int): String = when {
         !com.hayeon.wakemission.speech.VoiceSupport.hasMicPermission(context) ->
-            "마이크 권한이 없어 그림 미션으로 바꿨어요"
+            "마이크 권한이 없어 4지선다로 바꿨어요"
         !com.hayeon.wakemission.speech.VoiceSupport.recognitionAvailable(context) ->
-            "음성 인식을 쓸 수 없어 그림 미션으로 바꿨어요"
+            "음성 인식을 쓸 수 없어 4지선다로 바꿨어요"
         error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-            "마이크 권한이 없어 그림 미션으로 바꿨어요"
+            "마이크 권한이 없어 4지선다로 바꿨어요"
         else ->
-            "음성 인식이 ${failures}번 연속 실패해서 그림 미션으로 바꿨어요"
+            "음성 인식이 ${failures}번 연속 실패해서 4지선다로 바꿨어요"
     }
 
     /** 정답/통과. 알람음을 되돌리고 콜백을 부른다(콜백이 알람을 끈다). */
@@ -185,8 +185,8 @@ abstract class BaseVoiceMissionView(
         onPassed(score)
     }
 
-    /** 안전장치: 그림 미션으로 전환. 알람음을 되돌리고 화면을 넘긴다. */
-    protected fun switchToDrawing(reason: String) {
+    /** 안전장치: 4지선다 터치 문제로 전환. 알람음을 되돌리고 화면을 넘긴다. */
+    protected fun switchToFallback(reason: String) {
         if (finished) return
         finished = true
         restoreAlarm()

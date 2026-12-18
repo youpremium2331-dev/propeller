@@ -79,24 +79,24 @@ class ScheduleTest {
         val random = Random(42)
         repeat(50) {
             val (first, second) = Schedule.pickMissions(
-                setOf(MissionType.DRAW, MissionType.COLOR), null, random
+                setOf(MissionType.FLAG_CAPITAL, MissionType.ENGLISH_SPEAK), null, random
             )
             assertNotEquals(first, second)
         }
     }
 
     @Test
-    fun `미션이 1종이면 같은 종류가 나온다`() {
-        val (first, second) = Schedule.pickMissions(setOf(MissionType.DRAW), null, Random(1))
-        assertEquals(MissionType.DRAW, first)
-        assertEquals(MissionType.DRAW, second)
+    fun `국기 미션 1종이어도 2단 구조를 유지한다`() {
+        val (first, second) = Schedule.pickMissions(setOf(MissionType.FLAG_CAPITAL), null, Random(1))
+        assertEquals(MissionType.FLAG_CAPITAL, first)
+        assertEquals("하나뿐이면 같은 종류를 두 단계에 쓴다", MissionType.FLAG_CAPITAL, second)
     }
 
     @Test
-    fun `미션 목록이 비어 있어도 그림 미션으로 진행한다`() {
+    fun `미션 목록이 비어 있어도 국기·수도 퀴즈로 진행한다`() {
         val (first, second) = Schedule.pickMissions(emptySet(), null, Random(3))
-        assertEquals(MissionType.DRAW, first)
-        assertEquals(MissionType.DRAW, second)
+        assertEquals(MissionType.FLAG_CAPITAL, first)
+        assertEquals(MissionType.FLAG_CAPITAL, second)
     }
 
     @Test
@@ -106,13 +106,11 @@ class ScheduleTest {
             token = "t1",
             startedAt = 1000L,
             stage = Session.STAGE_FIRST,
-            firstMission = MissionType.DRAW,
-            finalMission = MissionType.COLOR,
-            shape1 = "star",
-            shape2 = "heart",
-            color1 = "#E5484D",
-            color2 = "#2F6FE0",
-            nextRepeatAt = 1000L + 5 * 60_000L
+            firstMission = MissionType.FLAG_CAPITAL,
+            finalMission = MissionType.FLAG_CAPITAL,
+            nextRepeatAt = 1000L + 5 * 60_000L,
+            flag1 = "fr",
+            flag2 = "jp"
         )
         val passed = session.copy(stage = Session.STAGE_FINAL)
         assertEquals(session.nextRepeatAt, passed.nextRepeatAt)

@@ -137,7 +137,7 @@ class AlarmEditScreen(
         MissionType.entries.forEach { type ->
             val chip = Ui.chip(activity, type.label, type in missions) {
                 if (!missions.add(type)) missions.remove(type)
-                if (missions.isEmpty()) missions.add(MissionType.DRAW)
+                if (missions.isEmpty()) missions.add(MissionType.FLAG_CAPITAL)
                 refreshAll()
             }
             missionChips[type] = chip
@@ -147,7 +147,7 @@ class AlarmEditScreen(
         col.addView(
             Ui.text(
                 activity,
-                "색상 미션은 카메라 권한, 음성 미션은 마이크 권한이 필요해요. 권한이 없거나 음성 인식이 3번 연속 실패하면 그림 미션으로 자동 대체됩니다.",
+                "국기·수도 퀴즈는 마이크 권한이 필요해요. 권한이 없거나 음성 인식이 3번 연속 실패하면 4지선다 터치 문제로 자동 대체됩니다.",
                 12f,
                 Ui.MUTED
             )
@@ -228,7 +228,7 @@ class AlarmEditScreen(
             oneShot = oneShot,
             intervalMinutes = interval.minutes,
             difficulty = difficulty,
-            missions = if (missions.isEmpty()) setOf(MissionType.DRAW) else missions.toSet(),
+            missions = if (missions.isEmpty()) setOf(MissionType.FLAG_CAPITAL) else missions.toSet(),
             enabled = true
         )
         store.upsert(alarm)

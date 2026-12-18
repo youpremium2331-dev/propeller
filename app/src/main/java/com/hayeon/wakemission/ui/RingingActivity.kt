@@ -105,8 +105,7 @@ class RingingActivity : ComponentActivity() {
                 this,
                 container,
                 a?.difficulty ?: com.hayeon.wakemission.model.Difficulty.HARD,
-                s.shape1,
-                s.color1
+                s.flag1
             ) { showPassedOverlay() }
             host?.start(s.firstMission)
         }
@@ -209,11 +208,6 @@ class RingingActivity : ComponentActivity() {
         grantResults: IntArray
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == MissionHost.REQUEST_CAMERA) {
-            val granted = grantResults.isNotEmpty() &&
-                grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED
-            host?.onCameraPermissionResult(granted)
-        }
         if (requestCode == MissionHost.REQUEST_MIC) {
             val granted = grantResults.isNotEmpty() &&
                 grantResults[0] == android.content.pm.PackageManager.PERMISSION_GRANTED

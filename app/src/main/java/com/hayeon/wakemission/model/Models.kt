@@ -4,44 +4,32 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 
-/** 2단 미션에서 쓰는 미션 종류. v0.1.0 그림/색상 + v0.2.0 음성 2종. */
+/**
+ * 2단 미션에서 쓰는 미션 종류.
+ * v0.3.0 부터 그림 그리기·색상 맞추기 미션은 삭제했고 기본 미션은 국기·수도 퀴즈만이다.
+ * 영어 문장 말하기는 선택 옵션으로만 남긴다.
+ */
 enum class MissionType(val key: String, val label: String) {
-    DRAW("draw", "그림 그리기"),
-    COLOR("color", "색상 코드 맞추기"),
-    VOICE_QUIZ("voice_quiz", "음성 퀴즈"),
+    FLAG_CAPITAL("flag_capital", "국기·수도 퀴즈"),
     ENGLISH_SPEAK("english_speak", "영어 문장 말하기");
 
     companion object {
-        fun fromKey(key: String?): MissionType =
-            entries.firstOrNull { it.key == key } ?: DRAW
+        /**
+         * 저장된 키를 읽는다. v0.2.0 이하의 구 미션 키(draw·color·voice_quiz)나 알 수 없는 값은
+         * 크래시 없이 새 기본 미션인 국기·수도 퀴즈로 안전하게 매핑한다.
+         */
+        fun fromKey(key: String?): MissionType = when (key) {
+            ENGLISH_SPEAK.key -> ENGLISH_SPEAK
+            else -> FLAG_CAPITAL
+        }
     }
 }
 
-/** 미션 난이도 3단계. */
+/** 미션 난이도 3단계(영어 문장 말하기 통과 기준에 쓴다). */
 enum class Difficulty(val key: String, val label: String) {
     EASY("easy", "쉬움"),
     NORMAL("normal", "보통"),
     HARD("hard", "확실히");
-
-    /** 그림 판정 IoU 기준값(임시). */
-    val iouThreshold: Double
-        get() = when (this) {
-            EASY -> 0.40
-            NORMAL -> 0.50
-            HARD -> 0.60
-        }
-
-    /** 색상 판정 ΔE 기준값(임시). */
-    val deltaEThreshold: Double
-        get() = when (this) {
-            EASY -> 22.0
-            NORMAL -> 14.0
-            HARD -> 9.0
-        }
-
-    /** 채도(chroma) 최소값 조건이 필요한지. */
-    val requireSaturation: Boolean
-        get() = this != EASY
 
     companion object {
         fun fromKey(key: String?): Difficulty =
@@ -74,7 +62,7 @@ data class Alarm(
     val oneShot: Boolean = false,
     val intervalMinutes: Int = RepeatOption.M5.minutes,
     val difficulty: Difficulty = Difficulty.HARD,
-    val missions: Set<MissionType> = setOf(MissionType.DRAW, MissionType.COLOR),
+    val missions: Set<MissionType> = setOf(MissionType.FLAG_CAPITAL),
     val enabled: Boolean = true
 ) {
     val timeText: String
@@ -89,9 +77,9 @@ data class Alarm(
     val isOneShot: Boolean
         get() = oneShot || days.isEmpty()
 
-    /** 실제로 켜진 미션 목록(비어 있으면 그림 미션 하나로 본다). */
+    /** 실제로 켜진 미션 목록(비어 있으면 국기·수도 퀴즈 하나로 본다). */
     val activeMissions: Set<MissionType>
-        get() = if (missions.isEmpty()) setOf(MissionType.DRAW) else missions
+        get() = if (missions.isEmpty()) setOf(MissionType.FLAG_CAPITAL) else missions
 
     val daysText: String
         get() = when {
@@ -138,11 +126,11 @@ data class Session(
     val stage: Int,
     val firstMission: MissionType,
     val finalMission: MissionType,
-    val shape1: String,
-    val shape2: String,
-    val color1: String,
-    val color2: String,
     val nextRepeatAt: Long,
+    /** 1단 국기 문제 코드(ISO alpha-2). 1단·최종이 같은 국기·수도 퀴즈여도 다른 나라가 나온다. */
+    val flag1: String = "",
+    /** 최종 국기 문제 코드. */
+    val flag2: String = "",
     val test: Boolean = false
 ) {
     val isFinalStage: Boolean

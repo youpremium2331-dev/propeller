@@ -84,22 +84,12 @@ class CheckScreen(
             "설정 열기"
         ) { openFullScreenSettings() }
 
-        // 카메라
-        val cameraOk = activity.checkSelfPermission(Manifest.permission.CAMERA) ==
-            PackageManager.PERMISSION_GRANTED
-        statusRow(
-            "카메라 (색상 미션)",
-            cameraOk,
-            if (cameraOk) "사용 가능" else "없으면 그림 미션으로 대체돼요",
-            if (cameraOk) null else "권한 허용"
-        ) { activity.requestPermissions(arrayOf(Manifest.permission.CAMERA), MissionHost.REQUEST_CAMERA + 1) }
-
-        // 마이크 (음성 퀴즈·영어 말하기)
+        // 마이크 (국기·수도 퀴즈, 영어 문장 말하기)
         val micOk = VoiceSupport.hasMicPermission(activity)
         statusRow(
-            "마이크 (음성 퀴즈·영어 문장 말하기)",
+            "마이크 (국기·수도 퀴즈)",
             micOk,
-            if (micOk) "사용 가능" else "없으면 그림 미션으로 대체돼요",
+            if (micOk) "사용 가능" else "없으면 4지선다 문제로 대체돼요",
             if (micOk) null else "권한 허용"
         ) { activity.requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), MissionHost.REQUEST_MIC + 1) }
 
@@ -118,7 +108,7 @@ class CheckScreen(
         statusRow(
             "음성 읽기 (TTS)",
             ttsOk,
-            if (ttsOk) "문제·문장을 소리로 읽어 줄 수 있어요" else "없으면 문제를 글자로만 보여 줘요",
+            if (ttsOk) "국기 문제를 소리로 읽어 줄 수 있어요" else "없으면 문제를 글자로만 보여 줘요",
             null,
             null
         )
